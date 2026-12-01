@@ -313,6 +313,7 @@ table.sum td:last-child{text-align:right}
 .achGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ach{display:flex;gap:10px;align-items:center;background:#f4f0f4;border:3px solid #b8b0c0;padding:4px 10px;color:#6b5a62}
 .ach.on{background:#fffbe0;border-color:#3a2430;color:#3a2430}.am{font-size:24px}.at{flex:1;line-height:1.4}.at b{font-size:16px}.at .bar2{margin-top:2px}.ar{text-align:right;font-size:13px}.ar span{color:#c02838}
 .rvq{background:#fff;color:#c0306a;border:2px solid #3a2430;padding:0 8px;font-size:14px;margin-left:8px}
+.tk.duo{box-shadow:inset 0 0 0 3px #ff6fae}.duoTag{background:#ff6fae;color:#fff;padding:0 6px;font-size:12px;border:2px solid #3a2430}
 .tcredit{position:absolute;left:12px;bottom:8px;font-size:12px;color:#3a2430;background:rgba(255,255,255,.75);border:2px solid #3a2430;padding:2px 8px;z-index:2}
 @keyframes lb{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
 .tlogo small{display:inline-block;font-size:24px;background:#fff;color:var(--pink);border:4px solid #5a1840;padding:4px 10px;text-shadow:none;vertical-align:top;transform:rotate(-10deg);margin-left:6px;letter-spacing:0}
@@ -367,7 +368,7 @@ table.sum td:last-child{text-align:right}
    선생님이 교육과정을 입력하면 이 블록만 바꾸면 됩니다.
    ===================================================================== */
 const CONTENT = {
-  version: '5·6학년 실과 교과서(이춘식) 식생활 단원 반영 v2.0',
+  version: '5·6학년 실과 교과서(이춘식) 식생활 단원 반영 v2.1',
   /* 식품 구성 자전거 여섯 가지 식품군 (5학년 교과서) */
   foodGroups: {
     grain:{name:'곡류'}, protein:{name:'고기·생선·달걀·콩류'}, veg:{name:'채소류'},
@@ -945,7 +946,8 @@ function updateHero(dt){
 const seatY=t=>t.y-4;
 function spawnCustomer(){
   const t=weighted(CTYPES.filter(x=>!(x.minStage>(S.stage||0)))), kind=rand(t.kinds);
-  const menu=S.menu.filter(id=>S.unlocked.includes(id)); const r=RECIPE(rand(menu.length?menu:S.unlocked));
+  const menu=S.menu.filter(id=>S.unlocked.includes(id)); const qd=duoOn()?R.tickets.filter(k=>k.status==='queued'&&menu.includes(k.recipe)):[];
+  const r=RECIPE(qd.length&&Math.random()<0.35?rand(qd).recipe:rand(menu.length?menu:S.unlocked));
   const c={id:R.nextId++,kind:'normal',type:t,sp:kind,body:rand(BODY_COLORS),x:DOOR.x,y:DOOR.y,path:[{x:DOOR.x,y:QROW}],state:'queue',op:0,anim:Math.random(),
     patMax:45*t.pat,pat:45*t.pat,recipe:r.id,qty:t.qty||1,pending:0,need:Math.random()<0.5?rand(CONTENT.needGroups):null,needMet:false,side:null,
     water:null,waterIn:null,waterOK:false,waterFail:0,table:-1,arrival:R.t,perfect:0,patFrac:1,acc:Math.random()<0.3?rand([1,3,4]):0};
@@ -1136,8 +1138,8 @@ const needsClean=st=>CLEAN_TYPES.has(st.type);
 function startCook(t){
   if(!t) return;
   if(R.active){ if(R.active.ticket!==t) toast('한 번에 한 가지씩! 지금 요리를 먼저 끝내요','bad'); return; }
-  R.active={ticket:t,recipe:t.recipe,step:0,prog:0,heat:0,perfect:false}; t.status='cooking';
-  toast(`${RECIPE(t.recipe).name} 요리 시작! 반짝이는 조리 도구로 가요`); SFX.pop(); updCard(true); renderTix();
+  const pr=pairFor(t); R.active={ticket:t,pair:pr,recipe:t.recipe,step:0,prog:0,heat:0,perfect:false}; t.status='cooking'; if(pr) pr.status='cooking';
+  toast(pr?`${RECIPE(t.recipe).name} 2인분 요리 시작! 멍멍이가 옆에서 도와요`:`${RECIPE(t.recipe).name} 요리 시작! 반짝이는 조리 도구로 가요`); SFX.pop(); updCard(true); renderTix();
 }
 function onStation(id){
   if(id==='sides'){ if(R.holding&&R.holding.kind==='side'){ hold(null); toast('반찬을 냉장고에 넣어 두었어요'); return; } if(R.holding){ toast('손에 든 것을 먼저 내려놓아요 (X)'); return; } return openSides(); }
@@ -1157,6 +1159,7 @@ function doStep(){
   const st=curStep();
   if(!R.apron){ toast('조리 전에 앞치마와 머릿수건을 착용해요! (반찬 냉장고 옆 앞치마 걸이)','bad'); learnTip(CONTENT.tips.prep); SFX.bad(); return; }
   if(needsClean(st)&&R.handH<50){ toast('손이 더러워요! 개수대에서 손부터 씻어요','bad'); learnTip(CONTENT.tips.handFirst); SFX.bad(); return; }
+  if(st.type==='plate'&&R.active.pair&&(R.clean<2||R.ready.length>=3)) unpair(R.active,R.clean<2?'깨끗한 접시가 1개뿐이라 이번에는 1인분만 담아요. 설거지를 해 두어요!':'완성대 자리가 1칸뿐이라 이번에는 1인분만 담아요');
   if(st.type==='plate'){ if(R.clean<=0){ toast('깨끗한 접시가 없어요! 설거지해요','bad'); SFX.bad(); return; } if(R.ready.length>=4){ toast('완성대가 꽉 찼어요! 음식을 먼저 손님께 드려요','bad'); SFX.bad(); return; } }
   if(['boil','steam','fry','pan'].includes(st.type)) learnTip(CONTENT.tips.gas);
   if(st.type==='mix') return (/으깨|뭉쳐|말기|접기/.test(st.label)?openPress:openStir)(st);
@@ -1165,16 +1168,18 @@ function doStep(){
 function completeStep(){
   const a=R.active, r=RECIPE(a.recipe), st=r.steps[a.step];
   a.prog=0; a.heat=0;
-  if(st.type==='pick'){ S.money-=r.cost; R.stats.cost+=r.cost; }
+  if(st.type==='pick'){ const n=a.pair?2:1; S.money-=r.cost*n; R.stats.cost+=r.cost*n; }
   if(needsClean(st)) R.handH=Math.max(0,R.handH-6);
-  if(st.type==='plate') R.clean--;
+  if(st.type==='plate'&&a.pair&&(R.clean<2||R.ready.length>=3)) unpair(a);
+  if(st.type==='plate') R.clean=Math.max(0,R.clean-(a.pair?2:1));
   learnTip(st.tip);
   if(st.raw){ R.handH=Math.min(R.handH,30); toast('날달걀을 만졌어요! 다음 재료를 만지기 전에 손을 씻어요','tip'); learnTip(CONTENT.tips.rawEgg); }
   a.step++;
   if(a.step>=r.steps.length){
     if(a.perfect){ R.stats.perfect++; S.tot.perfect++; }
-    R.ready.push({no:a.ticket.no,recipe:r.id,perfect:a.perfect}); R.tickets=R.tickets.filter(k=>k!==a.ticket); R.active=null; R.kitchen=Math.max(0,R.kitchen-5);
-    toast(`${r.name} 완성! 완성대에 올려 두었어요`,'good'); SFX.ok(); addPart('spark',245,216); emote('♪');
+    R.ready.push({no:a.ticket.no,recipe:r.id,perfect:a.perfect}); if(a.pair){ R.ready.push({no:a.pair.no,recipe:r.id,perfect:a.perfect}); R.stats.duo=(R.stats.duo||0)+1; if(a.perfect){ R.stats.perfect++; S.tot.perfect++; } }
+    R.tickets=R.tickets.filter(k=>k!==a.ticket&&k!==a.pair); R.active=null; R.kitchen=Math.max(0,R.kitchen-5);
+    toast(a.pair?`${r.name} 2인분 완성! 완성대에 두 접시를 올려 두었어요`:`${r.name} 완성! 완성대에 올려 두었어요`,'good'); SFX.ok(); addPart('spark',245,216); emote('♪');
   } else SFX.pop();
   updCard(true); renderTix();
 }
@@ -2203,6 +2208,7 @@ const VN_WHO={
   me:l=>({name:S.name||'나',src:PORT[S.hero||'girl'][l.img||'pix'],kind:l.img==='ill'?'ill':'pix',side:'L'}),
   bear:()=>({name:'곰 사장님',src:bossURL('idle',6),kind:'boss',side:'R'}),
   bearalba:()=>({name:'곰돌이',src:spriteURL(animal('bear','#ff6f8f',0,2),14,'vnBa'),kind:'spr',side:'R'}),
+  helper:()=>({name:'주방 보조 멍멍이',src:spriteURL(helperSpr(0),14,'vnHelp'),kind:'spr',side:'R'}),
   pig:()=>({name:'꿀꿀이',src:spriteURL(animal('pig','#ffe066',0,1),14,'vnPig'),kind:'spr',side:'R'}),
   penguin:()=>({name:'펭펭',src:spriteURL(animal('penguin','#7ac8ff',0,3),14,'vnPeng'),kind:'spr',side:'R'}),
   nar:()=>null
@@ -2549,6 +2555,7 @@ const ACH=[
   {id:'rc',n:'레시피 수집가',d:'레시피 9가지 모두 배우기',r:6000,v:()=>S.unlocked.length,g:9},
   {id:'b3',n:'균형 잡힌 식탁',d:'식품 구성 자전거 3일 완성',r:4000,v:()=>T().bike||0,g:3},
   {id:'c3',n:'친절한 가게',d:'화난 손님 없는 날 3일',r:3000,v:()=>T().cleanDays||0,g:3},
+  {id:'d10',n:'환상의 짝꿍',d:'2인분 동시 조리 10번',r:3000,v:()=>T().duo||0,g:10},
   {id:'f5',n:'피버 메이커',d:'피버 타임 5번',r:3000,v:()=>T().fever||0,g:5},
   {id:'r10',n:'분리배출 지킴이',d:'분리배출 10번',r:3000,v:()=>T().recycle||0,g:10},
   {id:'m5',n:'예절 선생님',d:'식사 예절 5번 알려 주기',r:3000,v:()=>T().manner||0,g:5},
@@ -2556,7 +2563,7 @@ const ACH=[
   {id:'ms',n:'요리킹 마스터',d:'마스터 ★1 달성하기',r:10000,v:()=>S.master||0,g:1}
 ];
 const achCount=()=>ACH.filter(a=>S.ach&&S.ach[a.id]).length;
-function dayTotals(st){ const t=S.tot; [['fever','fever'],['bike','bike'],['recycle','recycle'],['manner','manner']].forEach(([k,s])=>{ t[k]=(t[k]||0)+(st[s]||0); }); if(st.angry===0&&st.served>=3) t.cleanDays=(t.cleanDays||0)+1; }
+function dayTotals(st){ const t=S.tot; [['fever','fever'],['duo','duo'],['bike','bike'],['recycle','recycle'],['manner','manner']].forEach(([k,s])=>{ t[k]=(t[k]||0)+(st[s]||0); }); if(st.angry===0&&st.served>=3) t.cleanDays=(t.cleanDays||0)+1; }
 function checkAch(){ S.ach=S.ach||{}; const got=[]; ACH.forEach(a=>{ if(!S.ach[a.id]&&a.v()>=a.g){ S.ach[a.id]=true; S.money+=a.r; got.push(a); } }); return got; }
 function achScreen(){
   S.ach=S.ach||{}; const g0=checkAch(); if(g0.length){ writeSave(); SFX.lvl(); }
@@ -2705,6 +2712,33 @@ function drawAgents(ents,time){
 /* ----- 저녁 노을 ----- */
 function drawEvening(){ if(!R) return; const k=clamp((R.t/DAY_LEN-0.72)/0.28,0,1); if(k<=0) return; ctx.fillStyle=`rgba(255,120,60,${0.13*k})`; ctx.fillRect(0,0,MW,MH); ctx.fillStyle=`rgba(40,20,90,${0.10*k})`; ctx.fillRect(0,0,MW,MH); }
 
+/* ===================== v2.1 : 주방 보조 멍멍이 · 2인분 동시 조리 ===================== */
+const HELPER={nm:'멍멍이',kind:'dog',body:'#ffd08a',acc:2};
+const helperSpr=f=>animal(HELPER.kind,HELPER.body,f||0,HELPER.acc);
+const duoOn=()=>!!(S&&S.duo);
+const VN_DUO=[
+  {bg:'town',who:'bear',t:'첫날 영업 정말 수고했어! 손님들이 맛있게 먹고 가는 모습 봤니?'},
+  {who:'me',img:'pix',t:'네! 그런데 사장님… 같은 메뉴 주문이 몰리면 하나씩 만드느라 손님이 너무 오래 기다려요.'},
+  {who:'bear',t:'그럴 줄 알고 오늘부터 주방 보조를 한 명 데려왔단다!'},
+  {who:'helper',t:'안녕하세요! 주방 보조 멍멍이에요. 실과 시간에 모둠 친구들이랑 함께 조리 실습하는 것처럼 도와드릴게요!'},
+  {who:'helper',t:'같은 메뉴 주문표가 두 장 있으면, 제가 옆에서 재료를 하나 더 준비할게요. 한 번에 2인분을 만들 수 있어요!'},
+  {who:'me',img:'pix',t:'와! 조리 순서는 한 번만 하고, 음식은 두 접시!'},
+  {who:'bear',t:'대신 재료비도 두 배, 접시도 두 개가 필요해. 깨끗한 접시가 모자라지 않게 설거지도 잊지 말고!'},
+  {who:'me',img:'pix',t:'좋아요! 멍멍이랑 같이 2일차 영업, 시작해 볼까요?'}
+];
+function pairFor(t){
+  if(!duoOn()) return null;
+  return R.tickets.find(k=>k!==t&&k.status==='queued'&&k.recipe===t.recipe&&R.customers.some(c=>c.id===k.cust))||null;
+}
+function unpair(a,why){ if(!a.pair) return; a.pair.status='queued'; a.pair=null; if(why) toast(why,'tip'); renderTix(); updCard(true); }
+function drawHelper(ents,time){
+  if(!duoOn()||!R) return;
+  const a=R.active, busy=!!(a&&a.pair), me=R.me;
+  const x=busy?me.x-20:300, y=busy?me.y+1:304, fr=(busy&&me.moving)||(!busy&&Math.floor(time*1.5)%3===0)?Math.floor(time*6)%2:0;
+  ents.push({y,f:()=>{ rr(ctx,x-9,y-1,18,2,'rgba(0,0,0,.15)'); sprS(helperSpr(fr),x,y-(busy&&me.hop>0?1:0),CS);
+    if(busy){ const tb=txt8('2인분','#ffffff','#c0306a'); box(ctx,Math.round(x-tb.width/2-3),Math.round(y-44),tb.width+6,12,'#ff6fae'); ctx.drawImage(tb,Math.round(x-tb.width/2),Math.round(y-43)); } }});
+}
+
 /* ===================== 실과 노트 · 퀴즈 · 경험치 ===================== */
 function learnTip(t){ if(!t) return; const isNew=!S.learned.includes(t); if(isNew){ S.learned.push(t); R.learnedToday.push(t); } $('#note').innerHTML=`${isNew?'<span class="nw">NEW</span>':''}실과 노트: ${t}`; }
 function startQuiz(c){
@@ -2814,7 +2848,7 @@ function draw(time){
   R.customers.forEach(c=>ents.push({y:c.y,f:()=>drawCust(c,blink,time,bubbles)}));
   if(hired('counter')) ents.push({y:58,f:()=>sprS(albaSprite('counter',0),386,58+(Math.sin(time*4)>0.6?-1:0),CS)});
   drawAgents(ents,time);
-  ents.push({y:R.me.y,f:drawHero});
+  ents.push({y:R.me.y,f:drawHero}); drawHelper(ents,time);
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
   drawBubble.placed=[]; R.bubLift=R.bubLift||{}; bubbles.sort((a,b)=>(b.still-a.still)||(a.key-b.key)).forEach(b=>drawBubble(b));
   // 파티클
@@ -2935,13 +2969,13 @@ function renderTix(){
   if(!R) return; const box=$('#tix'); box.innerHTML='';
   if(!R.tickets.length){ box.appendChild(el('div','tk empty','주문표가 여기에 와요')); return; }
   R.tickets.slice(0,6).forEach((t,i)=>{ const r=RECIPE(t.recipe);
-    const d=el('div','tk'+(t.status==='cooking'?' cook':''),`<span class="num">${i+1}</span><img src="${spriteURL(IC[r.id],2,'t'+r.id)}"><span>${r.short}</span><span class="tb">${t.table+1}</span>`);
+    const d=el('div','tk'+(t.status==='cooking'?' cook':'')+(R.active&&R.active.pair===t?' duo':''),`<span class="num">${i+1}</span><img src="${spriteURL(IC[r.id],2,'t'+r.id)}"><span>${r.short}</span><span class="tb">${t.table+1}</span>`);
     d.title=`#${t.no}`; d.onclick=()=>{ if(R&&!R.paused) startCook(t); }; box.appendChild(d); });
 }
 function updCard(force){
   if(!R) return; let html=''; const a=R.active;
   if(a){ const r=RECIPE(a.recipe), st=r.steps[a.step];
-    html=`<div class="ttl"><img src="${spriteURL(IC[r.id],2,'c'+r.id)}">${r.name} <span style="font-size:12px">(${a.ticket.table+1}번 테이블)</span></div>`;
+    html=`<div class="ttl"><img src="${spriteURL(IC[r.id],2,'c'+r.id)}">${r.name}${a.pair?' <b class="duoTag">2인분</b>':''} <span style="font-size:12px">(${a.ticket.table+1}${a.pair&&a.pair.table!==a.ticket.table?'·'+(a.pair.table+1):''}번 테이블)</span></div>`;
     if(!R.apron) html+=`<span class="stp warn">! 먼저 앞치마·머릿수건 착용</span>`; else if(needsClean(st)&&R.handH<50) html+=`<span class="stp warn">! 먼저 개수대에서 손 씻기</span>`;
     html+=r.steps.map((s,i)=>{ const cls=i<a.step?'done':i===a.step?'cur':''; const show=S.help||i<=a.step; return `<span class="stp ${cls}">${i+1}. ${show?s.label+' — '+ST[s.station].n:'?'}</span>`; }).join('');
   } else html=`<div class="ttl">다음 할 일</div>${S.help?nextHint():'손님을 잘 대접해 봐요!'}`;
@@ -3233,6 +3267,7 @@ function howTo(back){
     ★ <b>음료 자판기</b>·<b>스무디 바</b>는 상점에서 들여요. 자판기는 몸에 좋은 음료로 채우고, 스무디는 재료(숫자키)를 넣고 Space로 갈아요!<br>
     ★ <b>분리배출</b>: 남긴 것이 있는 테이블을 치우면 음식물·일반·재활용 통에 나눠 버려요(숫자키). <b>식사 예절</b>: 「탕탕!」 같은 말풍선 손님에게 가서 Space로 바른 예절을 알려 줘요. <b>아침 장보기</b>: 준비 화면에서 지역 식품을 사면 손님 만족도가 올라요.<br>
     ★ <b>알바 키우기</b>: 준비 화면 알바 카드의 「키우기」! 함께 일한 날이 쌓이면 능력을 올릴 수 있어요. <b>마스터 모드</b>: 엔딩 뒤에도 계속 장사하며 마스터 별을 모아요.<br>
+    ★ <b>2인분 조리</b> (2일차부터): 같은 메뉴 주문표가 2장이면 주방 보조 멍멍이와 한 번에 2인분! 재료비와 접시는 2배예요.<br>
     ★ <b>골고루 자전거</b>: 손님이 먹은 식품군(곡류, 고기·생선·달걀·콩류, 채소류, 과일류, 우유·유제품류)과 물이 하루 동안 모두 채워지면 보너스! 반찬·스무디·물로 빈칸을 채워요. <b>도전 과제</b>: 준비 화면에서 확인해요.<br>
     ★ <b>칼질</b>: 채썰기 <kbd>←</kbd><kbd>Space</kbd> · 어슷썰기 <kbd>↑</kbd><kbd>←</kbd><kbd>Space</kbd> · 잘게 썰기 <kbd>←</kbd><kbd>Space</kbd><kbd>Space</kbd> (WASD도 돼요).<br>
     ★ <b>콤보·피버</b>: 손님을 연속으로 만족시키면 콤보! 5콤보면 20초 동안 FEVER(팁 2배). <b>스킬</b>: <kbd>Shift</kbd> 대시(Lv.1) · <kbd>Q</kbd> 응원(Lv.3) · <kbd>R</kbd> 정리정돈(Lv.5).<br>
@@ -3241,6 +3276,7 @@ function howTo(back){
   $('#bBack').onclick=back; $('#bTut').onclick=()=>{ S.tutNext=true; writeSave(); SFX.ok(); toast('다음 영업을 시작하면 곰 사장님의 영업 연습이 나와요','good'); $('#bTut').textContent='다음 영업에서 연습해요 ✓'; };
 }
 function prepScreen(){
+  if(S&&S.day>=2&&!S.duo){ S.duo=true; writeSave(); vn(VN_DUO,()=>{ prepScreen(); toast('주방 보조 멍멍이 합류! 같은 메뉴 주문표가 2장이면 2인분을 한 번에 만들어요','good'); }); return; }
   if(curTrack!=='title') music('title');
   if(!R||R.paused===false) newRun();
   R.paused=true; closeMG();
