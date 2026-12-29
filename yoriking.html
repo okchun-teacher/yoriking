@@ -198,6 +198,20 @@ table.sum td:last-child{text-align:right}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .tab{flex:1;border:3px solid var(--ink);background:#eee;padding:8px;font-size:12px}
 .tab.on{background:var(--yellow)}
+.dxHead{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}.dxGrp{display:flex;gap:4px;flex-wrap:wrap}
+.pRow{display:flex;gap:6px}.pRow .pbtn{flex:1;padding-left:4px;padding-right:4px}
+.dxg{font-family:'Galmuri',sans-serif;font-style:normal;font-size:12px;padding:1px 6px;border:2px solid #3a2430;color:#3a2430;display:inline-block}.dxg.full{box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.dxWrap{display:flex;gap:10px;align-items:flex-start}
+.dxGrid{display:grid;grid-template-columns:repeat(6,72px);gap:5px}
+.dxc{background:#f1edf3;border:3px solid #b8b0c0;border-bottom-width:6px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#8a7a92;height:78px}
+.dxc img{width:36px;height:36px;image-rendering:pixelated}.dxc.on{background:#fff;border-color:#3a2430;color:#3a2430}
+.dxc.sel{outline:4px solid #ff6fae;outline-offset:-1px}
+.dxDet{flex:1;background:#fffbe8;border:3px solid #3a2430;padding:10px;min-height:400px;text-align:center}
+.dxBig{width:72px;height:72px;image-rendering:pixelated}.dxNm{font-size:22px;margin:2px 0 4px;font-family:'Galmuri',sans-serif}
+.dxTxt{text-align:left;margin-top:8px;font-size:14px;line-height:1.5}.dxTxt.dim{color:#7a6a80;font-size:14px}
+.learn .dim{font-family:'Galmuri',sans-serif}
+.dxUse{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}.dxUse img{width:32px;image-rendering:pixelated;background:#fff;border:2px solid #3a2430}.dxUse img.lk{opacity:.35}
+.dxToday{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.dxToday span{display:flex;align-items:center;gap:3px}.dxToday img{width:24px;image-rendering:pixelated}
 .items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .item{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);padding:6px 8px}
 .item img{width:48px;image-rendering:pixelated}
@@ -368,7 +382,7 @@ table.sum td:last-child{text-align:right}
    선생님이 교육과정을 입력하면 이 블록만 바꾸면 됩니다.
    ===================================================================== */
 const CONTENT = {
-  version: '5·6학년 실과 교과서(이춘식) 식생활 단원 반영 v2.1',
+  version: '5·6학년 실과 교과서(이춘식) 식생활 단원 반영 v2.2',
   /* 식품 구성 자전거 여섯 가지 식품군 (5학년 교과서) */
   foodGroups: {
     grain:{name:'곡류'}, protein:{name:'고기·생선·달걀·콩류'}, veg:{name:'채소류'},
@@ -786,7 +800,7 @@ const hitR=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
 let S=null, R=null, sound=true, actx=null, lastT=0, mouse={x:-99,y:-99,on:false};
 const KEYS={};
-function defaultSave(){ return {stage:0,tot:{served:0,quizOK:0,perfect:0,stars:0},ach:{},wrongQ:[],name:'',day:1,money:8000,fame:10,exp:0,level:1,hero:'girl',tables:3,unlocked:['steamedsp','boiledegg'],menu:['steamedsp','boiledegg'],hired:{},upg:{},sales:{},learned:[],help:true,tutDone:false,look:{},vend:{k:['water','milk','juice'],n:0}}; }
+function defaultSave(){ return {dex:{},stage:0,tot:{served:0,quizOK:0,perfect:0,stars:0},ach:{},wrongQ:[],name:'',day:1,money:8000,fame:10,exp:0,level:1,hero:'girl',tables:3,unlocked:['steamedsp','boiledegg'],menu:['steamedsp','boiledegg'],hired:{},upg:{},sales:{},learned:[],help:true,tutDone:false,look:{},vend:{k:['water','milk','juice'],n:0}}; }
 function loadSave(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t) return Object.assign(defaultSave(),JSON.parse(t)); }catch(e){} return null; }
 function writeSave(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
 function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
@@ -1390,7 +1404,7 @@ function pickToggle(k){ const m=R.mg; if(!m||m.kind!=='pick'||R.paused||!k) retu
   const cd=$(`.pcard[data-k="${k}"]`); cd.classList.toggle('sel',m.sel.has(k)); cd.classList.remove('wrong'); SFX.tap(); }
 function pickConfirm(){ const m=R.mg; if(!m||m.kind!=='pick'||R.paused) return; const need=m.st.items;
   const wrong=[...m.sel].filter(k=>!need.includes(k)), miss=need.filter(k=>!m.sel.has(k));
-  if(!wrong.length&&!miss.length){ const st=m.st; closeMG(); if(st.check&&CONTENT.ingredients[st.check].sel) openChoose(st.check); else { toast('재료 준비 완료!','good'); completeStep(); } return; }
+  if(!wrong.length&&!miss.length){ const st=m.st; closeMG(); dexAdd(st.items); if(st.check&&CONTENT.ingredients[st.check].sel) openChoose(st.check); else { toast('재료 준비 완료!','good'); completeStep(); } return; }
   $('#mg').querySelectorAll('.pcard').forEach(cd=>cd.classList.toggle('wrong',wrong.includes(cd.dataset.k)));
   toast(wrong.length?`필요 없는 재료가 ${wrong.length}개 있어요!`:`재료가 ${miss.length}개 모자라요!`,'bad'); SFX.bad(); }
 function openChoose(k){
@@ -2562,6 +2576,60 @@ const ACH=[
   {id:'a5',n:'최고의 팀',d:'알바 한 명을 Lv.5까지 키우기',r:8000,v:()=>Math.max(1,...ALBA.map(a=>alv(a.id))),g:5},
   {id:'ms',n:'요리킹 마스터',d:'마스터 ★1 달성하기',r:10000,v:()=>S.master||0,g:1}
 ];
+
+/* ===================== 식재료 도감 (v2.2) ===================== */
+/* 식품군: 5학년 식품 구성 자전거 기준 — RECIPE_FG(손님 자전거 계산)와 같은 분류. 식초·소금은 양념 */
+const DEX_G={sweetpotato:'grain',potato:'grain',rice:'grain',tortilla:'grain',
+  egg:'protein',beef:'protein',anchovy:'protein',crab:'protein',ham:'protein',
+  kimchi:'veg',perilla:'veg',carrot:'veg',danmuji:'veg',lettuce:'veg',cucumber:'veg',redpepper:'veg',greenonion:'veg',zucchini:'veg',mushroom:'veg',laver:'veg',kelp:'veg',
+  cheese:'milk',sesame:'fat',sugar:'fat',vinegar:'sauce',salt:'sauce'};
+const DEX_GRP=[['grain','곡류','#e8c070'],['protein','고기·생선·달걀·콩류','#ff6a7a'],['veg','채소류','#5ac85a'],['milk','우유·유제품류','#7ac8ff'],['fat','유지·당류','#c89ae0'],['sauce','양념','#c8b8a8']];
+const DEX_GNOTE={fat:'유지·당류는 적게 먹는 식품군이에요.',sauce:'음식의 맛을 내는 양념이에요.'};
+const DEX=(()=>{ const seen=[]; CONTENT.recipes.forEach(r=>r.steps.forEach(st=>{ if(st.t==='pick') st.items.forEach(k=>{ if(!seen.includes(k)&&CONTENT.ingredients[k]) seen.push(k); }); }));
+  const go=g=>DEX_GRP.findIndex(x=>x[0]===g); return seen.sort((a,b)=>go(DEX_G[a]||'sauce')-go(DEX_G[b]||'sauce')); })();
+const dexGrp=k=>DEX_GRP.find(x=>x[0]===(DEX_G[k]||'sauce'));
+const dexHas=k=>!!(S&&S.dex&&S.dex[k]);
+const dexCount=()=>DEX.filter(dexHas).length;
+function dexAdd(items){
+  if(!S||!items) return; S.dex=S.dex||{}; const fresh=[];
+  items.forEach(k=>{ if(!DEX.includes(k)) return; const e=S.dex[k]; if(e) e.n=(e.n||0)+1; else { S.dex[k]={n:1,d:S.day}; fresh.push(k); } });
+  if(!fresh.length||!R) return; R.dexToday=(R.dexToday||[]).concat(fresh);
+  const names=fresh.map(k=>CONTENT.ingredients[k].n);
+  setTimeout(()=>toast(`📖 도감에 새 식재료! ${names.join(', ')} (${dexCount()}/${DEX.length})`,'good'),500);
+  DEX_GRP.forEach(g=>{ const all=DEX.filter(k=>DEX_G[k]===g[0]); if(all.length&&fresh.some(k=>DEX_G[k]===g[0])&&all.every(dexHas)) setTimeout(()=>toast(`📖 「${g[1]}」 재료를 모두 모았어요!`,'good'),1600); });
+}
+const DEXSIL={};
+function dexSil(k){ if(DEXSIL[k]) return DEXSIL[k]; const src=IC[k], c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const x=c.getContext('2d'); x.drawImage(src,0,0);
+  const d=x.getImageData(0,0,c.width,c.height); for(let i=0;i<d.data.length;i+=4){ if(d.data[i+3]>10){ d.data[i]=0x8a; d.data[i+1]=0x7a; d.data[i+2]=0xa0; d.data[i+3]=255; } } x.putImageData(d,0,0); return DEXSIL[k]=c; }
+const dexUses=k=>CONTENT.recipes.filter(r=>r.steps.some(st=>st.t==='pick'&&st.items.includes(k)));
+let dexSel=null;
+function dexBody(){
+  if(!dexSel||!DEX.includes(dexSel)) dexSel=DEX.find(dexHas)||DEX[0];
+  const cards=DEX.map(k=>{ const on=dexHas(k), g=dexGrp(k);
+    return `<button class="dxc ${on?'on':''} ${k===dexSel?'sel':''}" data-dx="${k}" style="${on?'border-bottom-color:'+g[2]:''}"><img src="${on?spriteURL(IC[k],3,'dx'+k):spriteURL(dexSil(k),3,'dxs'+k)}"><span>${on?CONTENT.ingredients[k].n:'?'}</span></button>`; }).join('');
+  const grp=DEX_GRP.map(g=>{ const all=DEX.filter(k=>DEX_G[k]===g[0]), n=all.filter(dexHas).length; return `<i class="dxg ${n===all.length?'full':''}" style="background:${n?g[2]:'#eee'}">${g[1]} ${n}/${all.length}</i>`; }).join('');
+  return `<div class="dxHead"><b>📖 모은 식재료 ${dexCount()} / ${DEX.length}</b><span class="dxGrp">${grp}</span></div>
+    <div class="dxWrap"><div class="dxGrid">${cards}</div><div class="dxDet">${dexDetail(dexSel)}</div></div>`;
+}
+function dexDetail(k){
+  const ing=CONTENT.ingredients[k], g=dexGrp(k), uses=dexUses(k);
+  if(!dexHas(k)){ const r=uses.find(r=>S.unlocked.includes(r.id))||uses[0];
+    return `<img class="dxBig" src="${spriteURL(dexSil(k),6,'dxS'+k)}"><div class="dxNm">???</div><div class="dxTxt">아직 못 모았어요.<br><b>「${r.name}」</b>${josa(r.name,'을','를')} 만들 때 재료를 꺼내면 도감에 들어와요.${S.unlocked.includes(r.id)?'':'<br>(상점에서 레시피를 먼저 배워요)'}</div>`; }
+  const rule=ing.sel&&CONTENT.selectRules[ing.sel];
+  const prep=[]; CONTENT.recipes.forEach(r=>r.steps.forEach(st=>{ if(st.ing===k&&st.t!=='pick') prep.push(`${r.short}: ${st.l}`); }));
+  const e=S.dex[k];
+  return `<img class="dxBig" src="${spriteURL(IC[k],6,'dxB'+k)}"><div class="dxNm">${ing.n}</div>
+    <div><i class="dxg" style="background:${g[2]}">${g[1]}</i></div>${DEX_GNOTE[g[0]]?`<div class="dxTxt dim">${DEX_GNOTE[g[0]]}</div>`:''}
+    ${rule?`<div class="dxTxt"><b>고르는 방법</b><br>${rule.learn}</div>`:''}
+    ${prep.length?`<div class="dxTxt"><b>손질하기</b><br>${prep.slice(0,3).join('<br>')}</div>`:''}
+    <div class="dxTxt"><b>들어가는 요리</b><div class="dxUse">${uses.map(r=>`<img title="${r.name}" class="${S.unlocked.includes(r.id)?'':'lk'}" src="${spriteURL(IC[r.id],2,'mm'+r.id)}">`).join('')}</div></div>
+    <div class="dxTxt dim">${e.d}일차에 처음 모음 · ${e.n}번 꺼내 씀</div>`;
+}
+function dexBind(){ document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{ dexSel=b.dataset.dx; SFX.tap(); shop('dex'); }); }
+function dexTodayBox(){ const t=(R&&R.dexToday)||[]; if(!t.length) return '';
+  return `<div class="learn" style="background:#fff4e0"><b>📖 오늘 새로 모은 식재료</b> (${dexCount()}/${DEX.length})<div class="dxToday">${t.map(k=>`<span><img src="${spriteURL(IC[k],2,'dxt'+k)}">${CONTENT.ingredients[k].n}</span>`).join('')}</div></div>`; }
+ACH.push({id:'dx13',n:'재료 탐험가',d:'식재료 도감 절반 채우기',r:2000,v:()=>dexCount(),g:Math.ceil(DEX.length/2)},
+         {id:'dxAll',n:'식재료 박사',d:'식재료 도감 모두 채우기',r:6000,v:()=>dexCount(),g:DEX.length});
 const achCount=()=>ACH.filter(a=>S.ach&&S.ach[a.id]).length;
 function dayTotals(st){ const t=S.tot; [['fever','fever'],['duo','duo'],['bike','bike'],['recycle','recycle'],['manner','manner']].forEach(([k,s])=>{ t[k]=(t[k]||0)+(st[s]||0); }); if(st.angry===0&&st.served>=3) t.cleanDays=(t.cleanDays||0)+1; }
 function checkAch(){ S.ach=S.ach||{}; const got=[]; ACH.forEach(a=>{ if(!S.ach[a.id]&&a.v()>=a.g){ S.ach[a.id]=true; S.money+=a.r; got.push(a); } }); return got; }
@@ -3267,6 +3335,7 @@ function howTo(back){
     ★ <b>음료 자판기</b>·<b>스무디 바</b>는 상점에서 들여요. 자판기는 몸에 좋은 음료로 채우고, 스무디는 재료(숫자키)를 넣고 Space로 갈아요!<br>
     ★ <b>분리배출</b>: 남긴 것이 있는 테이블을 치우면 음식물·일반·재활용 통에 나눠 버려요(숫자키). <b>식사 예절</b>: 「탕탕!」 같은 말풍선 손님에게 가서 Space로 바른 예절을 알려 줘요. <b>아침 장보기</b>: 준비 화면에서 지역 식품을 사면 손님 만족도가 올라요.<br>
     ★ <b>알바 키우기</b>: 준비 화면 알바 카드의 「키우기」! 함께 일한 날이 쌓이면 능력을 올릴 수 있어요. <b>마스터 모드</b>: 엔딩 뒤에도 계속 장사하며 마스터 별을 모아요.<br>
+    ★ <b>식재료 도감</b>: 요리할 때 꺼낸 재료가 도감에 모여요. 준비 화면 「📖 도감」에서 식품군·고르는 방법·손질 방법을 확인해요!<br>
     ★ <b>2인분 조리</b> (2일차부터): 같은 메뉴 주문표가 2장이면 주방 보조 멍멍이와 한 번에 2인분! 재료비와 접시는 2배예요.<br>
     ★ <b>골고루 자전거</b>: 손님이 먹은 식품군(곡류, 고기·생선·달걀·콩류, 채소류, 과일류, 우유·유제품류)과 물이 하루 동안 모두 채워지면 보너스! 반찬·스무디·물로 빈칸을 채워요. <b>도전 과제</b>: 준비 화면에서 확인해요.<br>
     ★ <b>칼질</b>: 채썰기 <kbd>←</kbd><kbd>Space</kbd> · 어슷썰기 <kbd>↑</kbd><kbd>←</kbd><kbd>Space</kbd> · 잘게 썰기 <kbd>←</kbd><kbd>Space</kbd><kbd>Space</kbd> (WASD도 돼요).<br>
@@ -3295,7 +3364,7 @@ function prepScreen(){
     <div class="cards">${cards}</div>
     <div class="prepSmall"><div class="pill">${won(S.money)}원</div><button class="pbtn small" id="pStage" style="font-size:12px">${isMaster()?`👑 마스터 ★${S.master||0} · 기록 보기`:`${'★'.repeat(STAGES[S.stage].star)||'☆'} ${STAGES[S.stage].n} · 등급 보기`}</button><div class="pill">Lv.${S.level} · 명성 ${S.fame}</div>
       <div class="pill" style="font-size:12px">테이블 ${nt}/6개${nt<6?`<br><button class="pbtn small" id="pTable" style="margin-top:4px">테이블 늘리기 ${won(np)}원</button>`:''}</div>
-      <button class="pbtn small ${marketDone()?'':'hot'}" id="pMarket">${marketDone()?(S.market.local?'🧺 장보기 완료: 동네 농장':'🧺 장보기 완료: 먼 나라'):'🧺 아침 장보기 (지역 식품)'}</button><button class="pbtn small" id="pShop">도구·레시피 상점</button><button class="pbtn small" id="pAch">🏅 도전 과제 ${achCount()} / ${ACH.length}</button><button class="pbtn small" id="pNote">실과 노트</button><button class="pbtn small" id="pTitle">처음 화면</button></div>
+      <button class="pbtn small ${marketDone()?'':'hot'}" id="pMarket">${marketDone()?(S.market.local?'🧺 장보기 완료: 동네 농장':'🧺 장보기 완료: 먼 나라'):'🧺 아침 장보기 (지역 식품)'}</button><button class="pbtn small" id="pShop">도구·레시피 상점</button><button class="pbtn small" id="pAch">🏅 도전 과제 ${achCount()} / ${ACH.length}</button><div class="pRow"><button class="pbtn small" id="pNote">실과 노트</button><button class="pbtn small" id="pDex">📖 도감 ${dexCount()}/${DEX.length}</button></div><button class="pbtn small" id="pTitle">처음 화면</button></div>
     ${wageBox()}
     <div class="menuArea">${mcol(0,24)}${mcol(1,470)}
       <img src="${spriteURL(hero(S.hero,'down','c'),4,'prepc'+S.hero)}" style="width:96px;image-rendering:pixelated;position:absolute;right:250px;bottom:30px">
@@ -3312,7 +3381,7 @@ function prepScreen(){
   $('#pStage').onclick=()=>stageScreen(prepScreen);
   $('#pAch').onclick=achScreen;
   $('#pMarket').onclick=()=>{ if(marketDone()){ toast('오늘 장보기는 이미 했어요'); return; } marketScreen(); };
-  $('#pHow').onclick=()=>howTo(prepScreen); $('#pShop').onclick=()=>shop('upg'); $('#pNote').onclick=()=>shop('note');
+  $('#pHow').onclick=()=>howTo(prepScreen); $('#pShop').onclick=()=>shop('upg'); $('#pNote').onclick=()=>shop('note'); $('#pDex').onclick=()=>shop('dex');
   $('#pTitle').onclick=()=>{ writeSave(); titleScreen(); };
 }
 function menuDesc(id){ const r=RECIPE(id); if(!r) return ''; const rk=rankOf(id);
@@ -3349,19 +3418,20 @@ function endDay(){
     <div class="learn lscroll"><b>오늘 새로 배운 실과 내용</b><br>${learned}</div></div><div>
     <div class="learn" style="background:#fff7d0"><b>오늘의 목표 <span style="color:#ffb830;font-size:18px">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span></b> 보상 ${won(bonus)}원 · 명성 +${stars}<br>${(R.missions||[]).map(m=>(m.done?'★ ':'☆ ')+m.label).join('<br>')}</div>
     <div class="learn" style="background:#eaf6ff"><b>🚲 오늘의 식품 구성 자전거</b> ${st.bike?'<b style="color:#1f7a32">완성! 명성 +2 · 1,000원</b>':'손님이 먹은 식품군'}<div class="bikeBig">${bikeChips(true)}</div><span class="dim">유지·당류는 적게 먹는 식품군이라 여기에는 넣지 않았어요.</span></div>
-    <div class="learn" style="background:#f0ffe8"><b>가게 등급: ${STAGES[S.stage].n}</b>${STAGES[S.stage+1]?` → 다음 「${STAGES[S.stage+1].n}」${stageBars(S.stage+1)}`:' (최고 등급!)'}</div>
+    ${dexTodayBox()}<div class="learn" style="background:#f0ffe8"><b>가게 등급: ${STAGES[S.stage].n}</b>${STAGES[S.stage+1]?` → 다음 「${STAGES[S.stage+1].n}」${stageBars(S.stage+1)}`:' (최고 등급!)'}</div>
     ${got.length?`<div class="learn" style="background:#fff0f6"><b>🏅 도전 과제 달성!</b><br>${got.map(a=>`${a.n} — ${a.d} <b>(+${won(a.r)}원)</b>`).join('<br>')}</div>`:''}</div></div>
     <div class="center" style="margin-top:8px"><button class="pbtn green" id="bNext">다음 날 준비하기 (Enter)</button></div></div></div>`);
   if(got.length) fanfare();
   $('#bNext').onclick=afterDay;
 }
 function shop(tab){
-  const tabs=`<div class="tabs"><button class="tab ${tab==='upg'?'on':''}" data-t="upg">도구·가게</button><button class="tab ${tab==='rec'?'on':''}" data-t="rec">레시피 배우기</button><button class="tab ${tab==='note'?'on':''}" data-t="note">실과 노트</button></div>`;
+  const tabs=`<div class="tabs"><button class="tab ${tab==='upg'?'on':''}" data-t="upg">도구·가게</button><button class="tab ${tab==='rec'?'on':''}" data-t="rec">레시피 배우기</button><button class="tab ${tab==='note'?'on':''}" data-t="note">실과 노트</button><button class="tab ${tab==='dex'?'on':''}" data-t="dex">📖 식재료 도감</button></div>`;
   let body='';
   if(tab==='upg') body='<div class="items">'+UPGRADES.map(u=>{ const lv=lvl(u.id), max=u.price.length, own=lv>=max, p=u.price[lv];
     return `<div class="item ${own?'own':''}"><div class="ie">${u.e}</div><div class="it"><b>${u.n}</b>${max>1?` (${lv}/${max})`:''}<br>${u.d}</div>${own?'<b style="color:#2e8a3e">보유</b>':`<button class="pbtn small" data-u="${u.id}" ${S.money<p?'disabled':''}>${won(p)}원</button>`}</div>`; }).join('')+'</div>';
   else if(tab==='rec') body='<div class="items">'+CONTENT.recipes.map(r=>{ const own=S.unlocked.includes(r.id), ok=S.level>=r.unlock.level&&S.money>=r.unlock.money;
     return `<div class="item ${own?'own':''}"><img src="${spriteURL(IC[r.id],3,'m'+r.id)}"><div class="it"><b>${r.name}</b> <span class="rank">${rankOf(r.id).k}</span><br>${won(priceOf(r.id))}원 · 판매 ${S.sales[r.id]||0}개</div>${own?'<b style="color:#2e8a3e">보유</b>':`<button class="pbtn small" data-r="${r.id}" ${ok?'':'disabled'}>Lv.${r.unlock.level}<br>${won(r.unlock.money)}원</button>`}</div>`; }).join('')+'</div>';
+  else if(tab==='dex') body=dexBody();
   else { const L=ALL_TIPS.filter(t=>S.learned.includes(t)).concat(S.learned.filter(t=>!ALL_TIPS.includes(t)));
     body=`<div style="margin-bottom:6px">모은 실과 노트: ${L.length}개</div><ol class="noteList">${L.map(t=>`<li>${t}</li>`).join('')||'<li>아직 없어요</li>'}</ol>`; }
   showModal(`<div class="win mwin"><div class="wtitle">상점 · ${won(S.money)}원 · Lv.${S.level}</div><div class="mbody">${tabs}${body}
@@ -3369,7 +3439,7 @@ function shop(tab){
   document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>shop(b.dataset.t));
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ const u=UPGRADES.find(x=>x.id===b.dataset.u), lv=lvl(u.id), p=u.price[lv]; if(S.money<p) return; S.money-=p; S.upg[u.id]=lv+1; if(u.id==='vending') S.vend={k:['water','milk','juice'],n:VEND_MAX}; writeSave(); SFX.coin(); shop('upg'); });
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const r=RECIPE(b.dataset.r); if(S.money<r.unlock.money||S.level<r.unlock.level) return; S.money-=r.unlock.money; S.unlocked.push(r.id); writeSave(); SFX.lvl(); shop('rec'); });
-  $('#bBackS').onclick=prepScreen;
+  $('#bBackS').onclick=prepScreen; if(tab==='dex') dexBind();
 }
 
 /* ===================== 시작 ===================== */
